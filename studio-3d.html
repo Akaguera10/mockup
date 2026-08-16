@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Atelier — Studio 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ivory:#f4f1ea;
+    --paper:#eae5da;
+    --charcoal:#26252a;
+    --charcoal-2:#1c1b1f;
+    --ink:#141317;
+    --navy:#2b3a55;
+    --brass:#b08d57;
+    --brass-2:#c8a36a;
+    --line:rgba(244,241,234,.10);
+    --line-strong:rgba(244,241,234,.18);
+    --muted:#9c968b;
+    --text:#f1ede4;
+    --panel:#211f24;
+    --panel-2:#2a282e;
+    --radius:11px;
+    --sans:'Inter',system-ui,sans-serif;
+    --serif:'Fraunces',Georgia,serif;
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans);
+    color:var(--text);
+    background:var(--charcoal-2);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+  ::selection{background:var(--brass);color:#1a1a1a}
+
+  /* ---------- Layout ---------- */
+  .app{display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh}
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;align-items:center;gap:24px;
+    padding:0 22px;height:60px;
+    background:linear-gradient(180deg,#232127,#1a191d);
+    border-bottom:1px solid var(--line-strong);
+    z-index:20;
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;min-width:190px}
+  .brand .mark{
+    font-family:var(--serif);font-weight:600;font-size:22px;letter-spacing:.02em;
+    color:var(--ivory);
+  }
+  .brand .mark em{color:var(--brass-2);font-style:normal}
+  .brand .sub{font-family:var(--mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+
+  .modes{display:flex;gap:4px;background:#171619;padding:4px;border-radius:10px;border:1px solid var(--line)}
+  .modes button{
+    padding:8px 15px;border-radius:7px;font-size:13px;font-weight:500;color:var(--muted);
+    display:flex;align-items:center;gap:7px;transition:.18s;white-space:nowrap;
+  }
+  .modes button .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.45}
+  .modes button:hover{color:var(--text)}
+  .modes button.active{background:linear-gradient(180deg,#34323a,#2a282f);color:var(--ivory);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 2px 6px rgba(0,0,0,.3)}
+  .modes button.active .dot{opacity:1;background:var(--brass-2)}
+
+  .header-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .pill{
+    font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--muted);
+    padding:6px 11px;border:1px solid var(--line);border-radius:20px;
+  }
+  .pill b{color:var(--brass-2);font-weight:500}
+  .btn-ghost{
+    padding:8px 14px;border:1px solid var(--line-strong);border-radius:8px;font-size:12.5px;color:var(--text);
+    transition:.18s;display:flex;align-items:center;gap:7px;
+  }
+  .btn-ghost:hover{background:#2c2a30;border-color:var(--brass)}
+
+  /* ---------- Main grid ---------- */
+  main{display:grid;grid-template-columns:250px 1fr 296px;min-height:0}
+
+  .col{background:var(--panel);min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .col.left{border-right:1px solid var(--line)}
+  .col.right{border-left:1px solid var(--line)}
+  .col-scroll{overflow-y:auto;padding:16px 15px 26px;flex:1}
+  .col-scroll::-webkit-scrollbar{width:9px}
+  .col-scroll::-webkit-scrollbar-thumb{background:#3a383f;border-radius:6px;border:2px solid var(--panel)}
+  .col-scroll::-webkit-scrollbar-thumb:hover{background:#4a474f}
+
+  .sec{margin-bottom:22px}
+  .sec-h{
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);
+    display:flex;align-items:center;gap:9px;margin:0 2px 12px;
+  }
+  .sec-h::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* Garment list */
+  .cat-label{font-size:10.5px;font-family:var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#6f6a61;margin:14px 2px 7px}
+  .cat-label:first-child{margin-top:0}
+  .garment{
+    display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+    padding:9px 10px;border-radius:9px;font-size:13.5px;color:#cdc7bc;transition:.15s;
+    border:1px solid transparent;
+  }
+  .garment .ico{
+    width:30px;height:30px;flex:none;border-radius:7px;display:grid;place-items:center;
+    background:#2f2d34;border:1px solid var(--line);color:var(--brass-2);
+  }
+  .garment .ico svg{width:17px;height:17px}
+  .garment:hover{background:#2b2930;color:var(--text)}
+  .garment.active{background:linear-gradient(90deg,rgba(176,141,87,.16),rgba(176,141,87,.05));border-color:rgba(176,141,87,.4);color:var(--ivory)}
+  .garment.active .ico{background:var(--brass);color:#201a10;border-color:var(--brass-2)}
+
+  /* Material swatches */
+  .swatches{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .swatch{
+    position:relative;border-radius:9px;overflow:hidden;border:1px solid var(--line);
+    transition:.15s;text-align:left;
+  }
+  .swatch .chip{height:44px;position:relative}
+  .swatch .chip::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(0,0,0,.14))}
+  .swatch .lbl{padding:7px 9px 8px;background:#232127}
+  .swatch .lbl b{display:block;font-size:12px;font-weight:500;color:#e7e1d6}
+  .swatch .lbl span{font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.03em}
+  .swatch:hover{border-color:var(--brass);transform:translateY(-1px)}
+  .swatch.active{border-color:var(--brass-2);box-shadow:0 0 0 1px var(--brass-2),0 4px 14px rgba(0,0,0,.35)}
+  .swatch.active::before{content:"✓";position:absolute;top:6px;right:8px;z-index:2;color:#fff;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+  /* ---------- Stage ---------- */
+  .stage{position:relative;min-height:0;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 12%,#34323a 0%,#262429 45%,#191819 100%);}
+  #view{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
+  #view:active{cursor:grabbing}
+  .stage-grain{position:absolute;inset:0;pointer-events:none;opacity:.5;mix-blend-mode:overlay;
+    background-image:radial-gradient(circle at 50% 40%,transparent 55%,rgba(0,0,0,.45) 100%)}
+
+  .stage-top{position:absolute;top:16px;left:18px;right:18px;display:flex;align-items:center;gap:12px;pointer-events:none;z-index:5}
+  .stage-title{pointer-events:auto}
+  .stage-title h2{font-family:var(--serif);font-weight:500;font-size:20px;color:var(--ivory);letter-spacing:.01em;line-height:1.1}
+  .stage-title p{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+
+  .stage-tools{margin-left:auto;display:flex;gap:7px;pointer-events:auto}
+  .tool{
+    width:38px;height:38px;border-radius:9px;display:grid;place-items:center;
+    background:rgba(28,27,31,.72);backdrop-filter:blur(8px);border:1px solid var(--line-strong);
+    color:#d7d1c6;transition:.16s;
+  }
+  .tool svg{width:18px;height:18px}
+  .tool:hover{background:rgba(44,42,48,.9);border-color:var(--brass);color:#fff}
+  .tool.on{background:var(--brass);border-color:var(--brass-2);color:#201a10}
+
+  .loader{position:absolute;inset:0;display:grid;place-items:center;z-index:8;background:rgba(20,19,23,.55);backdrop-filter:blur(3px);transition:opacity .4s}
+  .loader.hidden{opacity:0;pointer-events:none}
+  .loader .ring{width:46px;height:46px;border-radius:50%;border:2.5px solid rgba(255,255,255,.14);border-top-color:var(--brass-2);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loader .txt{position:absolute;margin-top:82px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+  .hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:5;
+    font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);
+    background:rgba(20,19,23,.55);padding:7px 14px;border-radius:20px;border:1px solid var(--line);
+    display:flex;align-items:center;gap:9px;pointer-events:none;transition:opacity .5s}
+  .hint svg{width:14px;height:14px;opacity:.8}
+
+  /* ---------- Colorways band ---------- */
+  .colorways{position:absolute;bottom:0;left:0;right:0;z-index:6;
+    background:linear-gradient(180deg,transparent,rgba(20,19,23,.82) 40%);
+    padding:26px 20px 15px;display:flex;align-items:center;gap:14px}
+  .colorways .cw-label{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  .cw-row{display:flex;gap:9px;overflow-x:auto;padding:2px}
+  .cw-row::-webkit-scrollbar{height:0}
+  .cw{width:32px;height:32px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.14);transition:.15s;position:relative}
+  .cw:hover{transform:scale(1.12);border-color:rgba(255,255,255,.5)}
+  .cw.active{border-color:#fff;box-shadow:0 0 0 2px var(--brass-2)}
+
+  /* ---------- Right: fiche technique ---------- */
+  .fiche-hero{padding:16px 15px 14px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#262429,#211f24)}
+  .fiche-hero .mat-name{font-family:var(--serif);font-size:21px;font-weight:500;color:var(--ivory);display:flex;align-items:center;gap:11px}
+  .fiche-hero .mat-name .swphere{width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.25);flex:none;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  .fiche-hero .mat-tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass-2);margin-top:6px}
+
+  .spec{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:13px}
+  .spec:last-child{border-bottom:none}
+  .spec .k{color:var(--muted)}
+  .spec .v{color:var(--text);text-align:right;font-weight:500}
+  .spec .v.mono{font-family:var(--mono);font-size:12px}
+
+  .note{
+    background:#1b1a1e;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:4px;
+    font-size:12.5px;line-height:1.55;color:#c6c0b5;
+  }
+  .note .nh{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass-2);margin-bottom:6px}
+  .note textarea{width:100%;background:transparent;border:none;color:#d8d2c7;font-family:inherit;font-size:12.5px;line-height:1.55;resize:vertical;min-height:52px;outline:none}
+  .note textarea::placeholder{color:#6d675e}
+
+  .export-row{display:flex;gap:8px;margin-top:14px}
+  .export-row button{flex:1;padding:10px;border-radius:9px;font-size:12.5px;font-weight:500;border:1px solid var(--line-strong);transition:.16s;display:flex;align-items:center;justify-content:center;gap:7px;color:#d7d1c6}
+  .export-row button svg{width:15px;height:15px}
+  .export-row button:hover{border-color:var(--brass);background:#2a282e;color:#fff}
+  .export-row button.primary{background:var(--brass);color:#201a10;border-color:var(--brass-2)}
+  .export-row button.primary:hover{background:var(--brass-2)}
+
+  /* ---------- Placeholder panels (2D / IA) ---------- */
+  .placeholder{position:absolute;inset:0;z-index:7;display:none;flex-direction:column;background:var(--panel)}
+  .placeholder.show{display:flex}
+  .ph-inner{margin:auto;text-align:center;max-width:440px;padding:30px}
+  .ph-badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass-2);border:1px solid rgba(176,141,87,.4);padding:6px 13px;border-radius:20px;margin-bottom:22px}
+  .ph-inner h3{font-family:var(--serif);font-size:30px;font-weight:500;color:var(--ivory);margin-bottom:12px}
+  .ph-inner p{font-size:14px;line-height:1.65;color:var(--muted);margin-bottom:8px}
+  .ph-inner .big-ico{width:66px;height:66px;margin:0 auto 20px;border-radius:16px;display:grid;place-items:center;background:#2a282f;border:1px solid var(--line-strong);color:var(--brass-2)}
+  .ph-inner .big-ico svg{width:34px;height:34px}
+
+  /* IA mock layout */
+  .ia-grid{display:grid;grid-template-columns:1fr 200px;gap:1px;background:var(--line);height:100%}
+  .ia-main{background:var(--panel);padding:28px;overflow-y:auto}
+  .ia-side{background:#1e1c21;padding:18px 15px;overflow-y:auto}
+  .ia-side .sec-h{margin-top:0}
+  .upl{border:1.5px dashed var(--line-strong);border-radius:14px;padding:34px 20px;text-align:center;color:var(--muted);background:#1d1c20;margin-bottom:20px}
+  .upl svg{width:30px;height:30px;color:var(--brass-2);margin-bottom:10px}
+  .upl b{color:#d7d1c6;font-weight:500;display:block;font-size:14px;margin-bottom:3px}
+  .upl span{font-size:12px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .field input{width:100%;background:#1a191d;border:1px solid var(--line-strong);border-radius:9px;padding:11px 13px;color:var(--text);font-family:inherit;font-size:13.5px;outline:none;transition:.15s}
+  .field input:focus{border-color:var(--brass)}
+  .field input::placeholder{color:#615c54}
+  .gen-btn{width:100%;padding:13px;border-radius:10px;background:var(--brass);color:#201a10;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:9px;opacity:.55;cursor:not-allowed}
+  .ia-hist{display:flex;flex-direction:column;gap:10px}
+  .ia-thumb{aspect-ratio:3/4;border-radius:9px;background:linear-gradient(135deg,#2c2a30,#232127);border:1px solid var(--line);display:grid;place-items:center;color:#4c4841;font-family:var(--mono);font-size:10px;letter-spacing:.1em}
+
+  .soon-tag{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#201a10;background:var(--brass-2);padding:2px 7px;border-radius:4px;margin-left:8px;vertical-align:middle}
+
+  @media (max-width:1080px){
+    main{grid-template-columns:210px 1fr 250px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ HEADER ============ -->
+  <header>
+    <div class="brand">
+      <span class="mark">Atelier<em>.</em></span>
+      <span class="sub">Studio</span>
+    </div>
+    <nav class="modes" id="modes">
+      <button data-mode="sketch"><span class="dot"></span>Croquis 2D</button>
+      <button data-mode="studio" class="active"><span class="dot"></span>Studio 3D</button>
+      <button data-mode="ai"><span class="dot"></span>Générer IA</button>
+    </nav>
+    <div class="header-right">
+      <span class="pill" id="polyPill">Maillage <b>—</b></span>
+      <button class="btn-ghost" id="btnReset" title="Recentrer la vue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" width="16" height="16"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 4v4h4"/></svg>
+        Recadrer
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ MAIN ============ -->
+  <main>
+    <!-- LEFT : garments + materials -->
+    <aside class="col left">
+      <div class="col-scroll">
+        <div class="sec">
+          <div class="sec-h">Bibliothèque de pièces</div>
+          <div id="garmentList"></div>
+        </div>
+        <div class="sec">
+          <div class="sec-h">Matières</div>
+          <div class="swatches" id="matGrid"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER : 3D stage + placeholders -->
+    <section class="stage">
+      <canvas id="view"></canvas>
+      <div class="stage-grain"></div>
+
+      <div class="stage-top">
+        <div class="stage-title">
+          <h2 id="stTitle">Veste ouverte</h2>
+          <p id="stSub">Studio 3D · rotation 360°</p>
+        </div>
+        <div class="stage-tools">
+          <button class="tool on" id="tglAuto" title="Rotation automatique">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5h-5"/></svg>
+          </button>
+          <button class="tool" id="tglWire" title="Fil de fer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 2 7v10l10 5 10-5V7L12 2Z"/><path d="M2 7l10 5 10-5M12 12v10"/></svg>
+          </button>
+          <button class="tool" id="tglHD" title="Rendu HD">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 9v6M6 12h3M9 9v6M14 9v6h1.5a2.5 2.5 0 0 0 0-5H14"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="hint" id="hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="3.5"/></svg>
+        Glissez pour pivoter · molette pour zoomer
+      </div>
+
+      <div class="loader" id="loader">
+        <div class="ring"></div>
+        <div class="txt" id="loaderTxt">Chargement du modèle…</div>
+      </div>
+
+      <!-- Colorways -->
+      <div class="colorways">
+        <span class="cw-label">Colorways</span>
+        <div class="cw-row" id="cwRow"></div>
+      </div>
+
+      <!-- 2D placeholder -->
+      <div class="placeholder" id="ph-sketch">
+        <div class="ph-inner">
+          <div class="big-ico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/></svg>
+          </div>
+          <div class="ph-badge">● Module en développement</div>
+          <h3>Croquis 2D</h3>
+          <p>Dessin à main levée sur silhouette technique, bibliothèque de points de couture (surjet, zigzag, point sellier…), modes Dessin / Technique.</p>
+          <p style="color:#6d675e;font-size:12.5px;margin-top:14px">Prochaine couche à câbler — la structure et les bibliothèques transverses sont déjà en place.</p>
+        </div>
+      </div>
+
+      <!-- IA placeholder -->
+      <div class="placeholder" id="ph-ai">
+        <div class="ia-grid">
+          <div class="ia-main">
+            <div class="ph-badge">● Moteur génératif — bientôt</div>
+            <h3 style="font-family:var(--serif);font-size:26px;font-weight:500;color:var(--ivory);margin:6px 0 20px">Référence → Rendu</h3>
+            <div class="upl">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+              <b>Déposez une image de référence</b>
+              <span>PNG, JPG · glisser-déposer ou parcourir</span>
+            </div>
+            <div class="field"><label>Placement</label><input placeholder="ex. bas de la veste, revers…" disabled></div>
+            <div class="field"><label>Matériau</label><input placeholder="ex. denim, laine peignée…" disabled></div>
+            <div class="field"><label>Détails</label><input placeholder="ex. écru, surpiqûre ton sur ton…" disabled></div>
+            <button class="gen-btn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3v4M3 5h4M6 17v4M4 19h4M13 3l2.5 6.5L22 12l-6.5 2.5L13 21l-2.5-6.5L4 12l6.5-2.5L13 3Z"/></svg> Générer la variante</button>
+          </div>
+          <div class="ia-side">
+            <div class="sec-h">Historique</div>
+            <div class="ia-hist">
+              <div class="ia-thumb">V—1</div>
+              <div class="ia-thumb">V—2</div>
+              <div class="ia-thumb">V—3</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT : fiche technique -->
+    <aside class="col right">
+      <div class="fiche-hero">
+        <div class="mat-name"><span class="swphere" id="ficheSw"></span><span id="ficheName">Laine froide</span></div>
+        <div class="mat-tag" id="ficheTag">Super 120's · sergé</div>
+      </div>
+      <div class="col-scroll">
+        <div class="sec">
+          <div class="sec-h">Fiche technique</div>
+          <div class="spec"><span class="k">Composition</span><span class="v" id="sComp">100% laine vierge</span></div>
+          <div class="spec"><span class="k">Grammage</span><span class="v mono" id="sWeight">260 g/m²</span></div>
+          <div class="spec"><span class="k">Armure</span><span class="v" id="sWeave">Sergé 2/1</span></div>
+          <div class="spec"><span class="k">Tombé</span><span class="v" id="sDrape">Structuré</span></div>
+          <div class="spec"><span class="k">Entretien</span><span class="v" id="sCare">Nettoyage à sec</span></div>
+        </div>
+        <div class="sec">
+          <div class="sec-h">Recommandation couture</div>
+          <div class="note">
+            <div class="nh">Atelier</div>
+            <div id="sSew">Entoilage traditionnel à cheval. Points main sur les revers, boutonnières passepoilées. Repassage à la pattemouille.</div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-h">Annotations</div>
+          <div class="note">
+            <div class="nh">Notes libres</div>
+            <textarea id="userNotes" placeholder="Mesures, ajustements, références fournisseur…"></textarea>
+          </div>
+          <div class="export-row">
+            <button id="btnPng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>PNG</button>
+            <button class="primary" id="btnPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Fiche PDF</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+  // Connectivity watchdog: three.js + fonts load from CDN. If the ES module
+  // never boots (offline / CDN blocked), replace the endless spinner with a
+  // clear message instead of leaving the studio hanging.
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      if(window.__ATELIER_OK) return;
+      var t = document.getElementById('loaderTxt');
+      if(t){ t.innerHTML = 'Connexion requise pour charger le moteur 3D<br><span style="opacity:.7">(three.js via CDN)</span>'; t.style.color='#e0b585'; }
+      var gl = document.getElementById('garmentList');
+      if(gl && !gl.children.length){
+        gl.innerHTML = '<div style="font-size:12.5px;line-height:1.6;color:#9c968b;padding:6px 2px">'+
+          'Le Studio 3D charge le moteur (three.js) et les polices depuis un CDN. '+
+          'Ouvrez cette page avec une connexion internet — de préférence via un petit serveur local '+
+          '(<code style="font-family:monospace;color:#c8a36a">python3 -m http.server</code>) '+
+          'plutôt qu’en <code style="font-family:monospace;color:#c8a36a">file://</code>, pour que les modèles .glb se chargent.</div>';
+      }
+    }, 9000);
+  });
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ============================================================
+   DATA
+============================================================ */
+const GARMENTS = [
+  { cat:'Vestes',   file:'free_jacket-v1.glb',                    name:'Veste ouverte' },
+  { cat:'Chemises', file:'shirt_with_long_sleeves-v1.glb',        name:'Chemise classique' },
+  { cat:'Chemises', file:'dickies_long_sleeve_shirt 2.glb',       name:'Chemise workwear' },
+  { cat:'Chemises', file:'free_shirt_rolled_up_sleeves2-v1.glb',  name:'Chemise manches retroussées' },
+  { cat:'Polos & T-shirts', file:'short_sleeve_polo-v1.glb',      name:'Polo manches courtes' },
+  { cat:'Polos & T-shirts', file:'short_sleeve_t-_shirt-v1.glb',  name:'T-shirt manches courtes' },
+  { cat:'Polos & T-shirts', file:'long_sleeve_t-_shirt-v1.glb',   name:'T-shirt manches longues' },
+  { cat:'Sweats',   file:'balenciaga_hoodie-v1.glb',              name:'Hoodie couture' },
+  { cat:'Sweats',   file:'hoodie2-v1.glb',                        name:'Hoodie classique' },
+  { cat:'Sweats',   file:'oversized_hoodie-v2.glb',              name:'Hoodie oversize' },
+  { cat:'Sweats',   file:'classic_black_flame_hoodie-v3.glb',    name:'Hoodie graphique' },
+  { cat:'Robes',    file:'long_dress_with_one_long_sleeve-v1.glb',name:'Robe longue asymétrique' },
+];
+
+const ICONS = {
+  'Vestes':'<path d="M6 3l6 4 6-4v18l-4-2V9l-2 1.5L10 9v10l-4 2V3Z"/>',
+  'Chemises':'<path d="M6 3l6 3 6-3 3 4-3 3v10H6V10L3 7l3-4Z"/><path d="M12 6v14"/>',
+  'Polos & T-shirts':'<path d="M8 3 3 7l3 3v11h12V10l3-3-5-4-4 3-4-3Z"/>',
+  'Sweats':'<path d="M8 3 3 8l3 3v10h12V11l3-3-5-5-4 3-4-3Z"/><path d="M10 3a2 2 0 0 0 4 0"/>',
+  'Robes':'<path d="M9 3h6l-1 5 5 13H5l5-13-1-5Z"/><path d="M9 3l3 5 3-5"/>',
+};
+
+// material families — color + PBR feel + technical sheet
+const MATERIALS = [
+  { id:'laine',    name:'Laine froide',  tag:"Super 120's · sergé",  hex:'#3c4657', rough:.82, sheen:.10, sheenColor:'#5a6478',
+    comp:'100% laine vierge', weight:'260 g/m²', weave:'Sergé 2/1', drape:'Structuré', care:'Nettoyage à sec',
+    sew:'Entoilage traditionnel à cheval. Points main sur les revers, boutonnières passepoilées. Repassage à la pattemouille.' },
+  { id:'flanelle', name:'Flanelle',      tag:'Grattée · douce',      hex:'#6f7078', rough:.95, sheen:.05, sheenColor:'#8a8a92',
+    comp:'100% laine grattée', weight:'340 g/m²', weave:'Sergé feutré', drape:'Souple lourd', care:'Nettoyage à sec',
+    sew:'Marges de couture surjetées, la flanelle s’effiloche. Éviter le sur-repassage qui lustre la surface.' },
+  { id:'lin',      name:'Lin',           tag:'Toile · froissé chic', hex:'#c8bda0', rough:.9, sheen:.06, sheenColor:'#e6dcc4',
+    comp:'100% lin lavé', weight:'190 g/m²', weave:'Toile', drape:'Fluide, vivant', care:'Lavage 30° · repassage humide',
+    sew:'Coutures anglaises conseillées. Prévoir le froissé naturel comme parti pris esthétique.' },
+  { id:'coton',    name:'Coton',         tag:'Popeline · net',       hex:'#e8e4dc', rough:.7, sheen:.12, sheenColor:'#ffffff',
+    comp:'100% coton peigné', weight:'130 g/m²', weave:'Popeline', drape:'Net, tenu', care:'Lavage 40°',
+    sew:'Coutures rabattues pour les chemises. Col et poignets thermocollés fins.' },
+  { id:'soie',     name:'Soie',          tag:'Satin · lumière',      hex:'#8a2f3b', rough:.28, sheen:.6, sheenColor:'#ff7a86',
+    comp:'100% soie', weight:'90 g/m²', weave:'Satin', drape:'Coulant, brillant', care:'Nettoyage à sec délicat',
+    sew:'Aiguille microtex fine. Coutures françaises, bâtir avant piqûre pour éviter les faux plis.' },
+  { id:'velours',  name:'Velours',       tag:'Ras · profond',        hex:'#39302e', rough:.72, sheen:.4, sheenColor:'#7a5a52',
+    comp:'82% coton 18% soie', weight:'300 g/m²', weave:'Velours ras', drape:'Riche, mat profond', care:'Nettoyage à sec',
+    sew:'Coudre dans le sens du poil. Ne pas repasser à plat — utiliser une planche à velours.' },
+  { id:'cachemire',name:'Cachemire',     tag:'Peigné · noble',       hex:'#a9825b', rough:.86, sheen:.14, sheenColor:'#c8a882',
+    comp:'100% cachemire', weight:'240 g/m²', weave:'Sergé fin', drape:'Moelleux, drapé', care:'Nettoyage à sec spécialisé',
+    sew:'Entoilage léger pour préserver le tombé. Manipulation minimale, pièce noble.' },
+  { id:'tweed',    name:'Tweed',         tag:'Chiné · rustique',     hex:'#575040', rough:.97, sheen:.04, sheenColor:'#6e6752',
+    comp:'100% laine cardée', weight:'420 g/m²', weave:'Chevron', drape:'Rigide, chaleureux', care:'Nettoyage à sec',
+    sew:'Coutures ouvertes surjetées. Idéal pour vestes structurées et pièces d’hiver.' },
+  { id:'denim',    name:'Denim',         tag:'Sergé · indigo',       hex:'#3b5169', rough:.88, sheen:.08, sheenColor:'#5f7896',
+    comp:'100% coton', weight:'380 g/m²', weave:'Sergé 3/1', drape:'Rigide, casse marquée', care:'Lavage 30° à l’envers',
+    sew:'Fil poissé ton doré, surpiqûres apparentes. Rivets aux points de tension.' },
+];
+
+const COLORWAYS = ['#26262b','#2b3a55','#3c4657','#6f7078','#8a2f3b','#4a5340','#c8bda0','#a9825b','#e8e4dc','#7a4b2a','#39302e','#b08d57'];
+
+/* ============================================================
+   THREE.JS SETUP
+============================================================ */
+const canvas = document.getElementById('view');
+const stage  = canvas.parentElement;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true, preserveDrawingBuffer:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+camera.position.set(0, 0.4, 5);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.enablePan = false;
+controls.minDistance = 1.5;
+controls.maxDistance = 9;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.4;
+
+// Environment (reflections) via RoomEnvironment — no external asset
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+// Lights
+const hemi = new THREE.HemisphereLight(0xffffff, 0x2a2a30, 0.55);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff4e2, 2.1);
+key.position.set(3, 6, 4);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0004;
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 20;
+key.shadow.camera.left = -3; key.shadow.camera.right = 3;
+key.shadow.camera.top = 3; key.shadow.camera.bottom = -3;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xbcd0ff, 0.5);
+fill.position.set(-4, 2, -3);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 0.7);
+rim.position.set(-2, 4, -5);
+scene.add(rim);
+
+// Shadow catcher
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(30, 30),
+  new THREE.ShadowMaterial({ opacity: 0.32 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* ============================================================
+   LOADER
+============================================================ */
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(draco);
+
+let currentModel = null;
+let editableMats = [];   // physical materials we control
+let wireframe = false;
+
+function disposeModel(obj){
+  obj.traverse(o=>{
+    if(o.isMesh){
+      o.geometry?.dispose();
+      const m = o.material;
+      (Array.isArray(m)?m:[m]).forEach(mm=>{ mm?.map?.dispose(); mm?.dispose(); });
+    }
+  });
+}
+
+function loadGarment(g){
+  const loader = document.getElementById('loader');
+  const ltxt = document.getElementById('loaderTxt');
+  loader.classList.remove('hidden');
+  ltxt.textContent = 'Chargement · ' + g.name;
+
+  gltfLoader.load(encodeURIComponent(g.file),
+    (gltf)=>{
+      if(currentModel){ scene.remove(currentModel); disposeModel(currentModel); }
+      editableMats = [];
+      const model = gltf.scene;
+
+      // Convert materials to physical for fabric control + collect
+      let triCount = 0;
+      model.traverse(o=>{
+        if(o.isMesh){
+          o.castShadow = true; o.receiveShadow = true;
+          if(o.geometry?.index) triCount += o.geometry.index.count/3;
+          else if(o.geometry?.attributes?.position) triCount += o.geometry.attributes.position.count/3;
+          const src = Array.isArray(o.material)?o.material:[o.material];
+          const out = src.map(sm=>{
+            const p = new THREE.MeshPhysicalMaterial();
+            if(sm){ try{ p.copy(sm); }catch(e){} }
+            p.userData.baseMap = p.map || null;
+            p.userData.hadColor = sm ? sm.color.clone() : new THREE.Color('#cccccc');
+            p.sheen = 0.0;
+            p.roughness = p.roughness ?? 0.8;
+            p.metalness = 0.0;
+            return p;
+          });
+          o.material = Array.isArray(o.material) ? out : out[0];
+          (Array.isArray(o.material)?o.material:[o.material]).forEach(mm=>editableMats.push(mm));
+        }
+      });
+
+      // Center + scale to fit
+      const box = new THREE.Box3().setFromObject(model);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = 2.6 / maxDim;
+      model.scale.setScalar(scale);
+      // recompute after scale
+      const box2 = new THREE.Box3().setFromObject(model);
+      const c2 = box2.getCenter(new THREE.Vector3());
+      model.position.sub(c2);
+      const box3 = new THREE.Box3().setFromObject(model);
+      model.position.y -= box3.min.y;           // sit on ground
+      ground.position.y = 0;
+
+      scene.add(model);
+      currentModel = model;
+
+      // frame camera
+      const h = box3.max.y - box3.min.y;
+      controls.target.set(0, h*0.5, 0);
+      camera.position.set(0, h*0.55, 4.0);
+      controls.update();
+
+      document.getElementById('polyPill').innerHTML = 'Maillage <b>'+ Math.round(triCount).toLocaleString('fr-FR') +' tri.</b>';
+      applyMaterial(activeMat, false);   // re-apply current fabric look
+      applyColor(activeColor);
+      setWireframe(wireframe);
+
+      loader.classList.add('hidden');
+    },
+    (evt)=>{
+      if(evt.total){ ltxt.textContent = 'Chargement · '+ Math.round(evt.loaded/evt.total*100) +'%'; }
+    },
+    (err)=>{
+      console.error(err);
+      ltxt.textContent = 'Erreur de chargement';
+      document.getElementById('loaderTxt').style.color = '#e08585';
+    }
+  );
+}
+
+/* ============================================================
+   MATERIAL / COLOR APPLICATION
+============================================================ */
+let activeMat = MATERIALS[0];
+let activeColor = null;              // colorway override (null = use material hex)
+
+function applyMaterial(mat, updateColor=true){
+  activeMat = mat;
+  if(updateColor) activeColor = null;
+  const col = new THREE.Color(activeColor || mat.hex);
+  editableMats.forEach(m=>{
+    m.color.copy(col);
+    m.roughness = mat.rough;
+    m.metalness = 0.0;
+    m.sheen = mat.sheen;
+    m.sheenRoughness = 0.6;
+    m.sheenColor = new THREE.Color(mat.sheenColor);
+    m.clearcoat = mat.id==='soie' ? 0.25 : 0.0;
+    m.needsUpdate = true;
+  });
+  updateFiche(mat);
+  // reflect active state in UI
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.toggle('active', s.dataset.id===mat.id));
+  if(updateColor){
+    activeColor = null;
+    document.querySelectorAll('.cw').forEach(c=>c.classList.remove('active'));
+  }
+}
+
+function applyColor(hex){
+  if(!hex) return;
+  activeColor = hex;
+  const col = new THREE.Color(hex);
+  editableMats.forEach(m=>{ m.color.copy(col); m.needsUpdate = true; });
+  document.querySelectorAll('.cw').forEach(c=>c.classList.toggle('active', c.dataset.hex===hex));
+}
+
+function setWireframe(on){
+  wireframe = on;
+  editableMats.forEach(m=>{ m.wireframe = on; m.needsUpdate = true; });
+  document.getElementById('tglWire').classList.toggle('on', on);
+}
+
+function updateFiche(m){
+  document.getElementById('ficheName').textContent = m.name;
+  document.getElementById('ficheTag').textContent = m.tag;
+  document.getElementById('ficheSw').style.background = activeColor || m.hex;
+  document.getElementById('sComp').textContent = m.comp;
+  document.getElementById('sWeight').textContent = m.weight;
+  document.getElementById('sWeave').textContent = m.weave;
+  document.getElementById('sDrape').textContent = m.drape;
+  document.getElementById('sCare').textContent = m.care;
+  document.getElementById('sSew').textContent = m.sew;
+}
+
+/* ============================================================
+   BUILD UI
+============================================================ */
+// Garment list grouped by category
+const gl = document.getElementById('garmentList');
+let lastCat = null;
+GARMENTS.forEach((g,i)=>{
+  if(g.cat!==lastCat){
+    const lb = document.createElement('div');
+    lb.className='cat-label'; lb.textContent=g.cat;
+    gl.appendChild(lb); lastCat=g.cat;
+  }
+  const b = document.createElement('button');
+  b.className='garment'+(i===0?' active':'');
+  b.innerHTML = `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">${ICONS[g.cat]||ICONS['Chemises']}</svg></span>${g.name}`;
+  b.onclick = ()=>{
+    document.querySelectorAll('.garment').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('stTitle').textContent = g.name;
+    loadGarment(g);
+  };
+  gl.appendChild(b);
+});
+
+// Materials
+const mg = document.getElementById('matGrid');
+MATERIALS.forEach((m,i)=>{
+  const b = document.createElement('button');
+  b.className='swatch'+(i===0?' active':'');
+  b.dataset.id=m.id;
+  b.innerHTML = `<div class="chip" style="background:${m.hex}"></div><div class="lbl"><b>${m.name}</b><span>${m.tag.split('·')[0].trim()}</span></div>`;
+  b.onclick = ()=>applyMaterial(m, true);
+  mg.appendChild(b);
+});
+
+// Colorways
+const cwRow = document.getElementById('cwRow');
+COLORWAYS.forEach(hex=>{
+  const c = document.createElement('button');
+  c.className='cw'; c.dataset.hex=hex;
+  c.style.background=hex;
+  c.onclick = ()=>applyColor(hex);
+  cwRow.appendChild(c);
+});
+
+/* ============================================================
+   TOOLBAR
+============================================================ */
+document.getElementById('tglAuto').onclick = (e)=>{
+  controls.autoRotate = !controls.autoRotate;
+  e.currentTarget.classList.toggle('on', controls.autoRotate);
+};
+document.getElementById('tglWire').onclick = ()=> setWireframe(!wireframe);
+let hd=false;
+document.getElementById('tglHD').onclick = (e)=>{
+  hd=!hd;
+  renderer.setPixelRatio(hd? Math.min(window.devicePixelRatio*1.5, 3) : Math.min(window.devicePixelRatio,2));
+  renderer.toneMappingExposure = hd? 1.12 : 1.05;
+  e.currentTarget.classList.toggle('on', hd);
+  resize();
+};
+document.getElementById('btnReset').onclick = ()=>{
+  if(!currentModel) return;
+  const box = new THREE.Box3().setFromObject(currentModel);
+  const h = box.max.y - box.min.y;
+  controls.target.set(0, h*0.5, 0);
+  camera.position.set(0, h*0.55, 4.0);
+  controls.update();
+};
+
+// hide hint after first interaction
+let hinted=false;
+controls.addEventListener('start', ()=>{
+  if(!hinted){ hinted=true; document.getElementById('hint').style.opacity='0'; }
+});
+
+/* ============================================================
+   MODE SWITCHER
+============================================================ */
+document.querySelectorAll('#modes button').forEach(btn=>{
+  btn.onclick = ()=>{
+    document.querySelectorAll('#modes button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const mode = btn.dataset.mode;
+    document.getElementById('ph-sketch').classList.toggle('show', mode==='sketch');
+    document.getElementById('ph-ai').classList.toggle('show', mode==='ai');
+    const sub = document.getElementById('stSub');
+    if(mode==='studio') sub.textContent='Studio 3D · rotation 360°';
+  };
+});
+
+/* ============================================================
+   EXPORT
+============================================================ */
+document.getElementById('btnPng').onclick = ()=>{
+  renderer.render(scene, camera);
+  const a=document.createElement('a');
+  a.download = 'atelier-'+(document.getElementById('stTitle').textContent).replace(/\s+/g,'-').toLowerCase()+'.png';
+  a.href = renderer.domElement.toDataURL('image/png');
+  a.click();
+};
+document.getElementById('btnPdf').onclick = ()=>{
+  // lightweight printable fiche in a new window
+  const w = window.open('', '_blank');
+  const img = renderer.domElement.toDataURL('image/png');
+  const m = activeMat;
+  const notes = document.getElementById('userNotes').value || '—';
+  w.document.write(`<html><head><title>Fiche technique — Atelier</title>
+  <style>body{font-family:Georgia,serif;color:#26252a;margin:40px;max-width:820px}
+  h1{font-size:26px;margin:0} .tag{font-family:monospace;color:#b08d57;letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+  img{width:100%;max-width:420px;border:1px solid #ccc;border-radius:8px;margin:18px 0}
+  table{width:100%;border-collapse:collapse;margin-top:10px} td{padding:8px 4px;border-bottom:1px solid #e5e0d6}
+  td.k{color:#888;width:38%} .note{background:#f4f1ea;padding:14px;border-radius:8px;margin-top:14px;font-size:14px}
+  </style></head><body>
+  <div class="tag">Atelier · Studio</div>
+  <h1>${document.getElementById('stTitle').textContent} — ${m.name}</h1>
+  <img src="${img}">
+  <table>
+    <tr><td class="k">Composition</td><td>${m.comp}</td></tr>
+    <tr><td class="k">Grammage</td><td>${m.weight}</td></tr>
+    <tr><td class="k">Armure</td><td>${m.weave}</td></tr>
+    <tr><td class="k">Tombé</td><td>${m.drape}</td></tr>
+    <tr><td class="k">Entretien</td><td>${m.care}</td></tr>
+  </table>
+  <div class="note"><b>Recommandation couture</b><br>${m.sew}</div>
+  <div class="note"><b>Annotations</b><br>${notes.replace(/\n/g,'<br>')}</div>
+  </body></html>`);
+  w.document.close();
+  setTimeout(()=>w.print(), 400);
+};
+
+/* ============================================================
+   RENDER LOOP
+============================================================ */
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function tick(){
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+// initial load
+loadGarment(GARMENTS[0]);
+
+// signal successful boot for the connectivity fallback watchdog
+window.__ATELIER_OK = true;
+</script>
+</body>
+</html>
