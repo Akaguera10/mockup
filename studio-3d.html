@@ -871,6 +871,8 @@ document.querySelectorAll('#modes button').forEach(btn=>{
     if(mode==='studio') sub.textContent='Studio 3D · rotation 360°';
     else if(mode==='sketch'){ sub.textContent='Croquis 2D · table à dessin'; requestAnimationFrame(skResize); }
     else if(mode==='ai') sub.textContent='Générer IA · référence → rendu';
+    // the 3D loader overlay must not intercept clicks in the 2D / IA panels
+    if(mode!=='studio') document.getElementById('loader').classList.add('hidden');
   };
 });
 
